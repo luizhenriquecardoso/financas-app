@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Finanças">
+<meta name="theme-color" content="#0f1117">
+<title>Finanças</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #222636;
+    --border: #2e3347;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --accent: #6ee7b7;
+    --receita: #34d399;
+    --despesa: #fb7185;
+  }
+
+- { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html { background: #0f1117; }
+
+body {
+background: #0f1117;
+color: #e8eaf0;
+font-family: -apple-system, ‘Helvetica Neue’, sans-serif;
+max-width: 430px;
+margin: 0 auto;
+min-height: 100vh;
+overflow-x: hidden;
+}
+
+.topbar {
+padding: max(env(safe-area-inset-top), 16px) 20px 14px;
+background: #0f1117;
+position: sticky;
+top: 0;
+z-index: 100;
+border-bottom: 1px solid var(–border);
+}
+
+.topbar-inner {
+display: flex;
+align-items: center;
+justify-content: space-between;
+}
+
+.app-title {
+font-size: 20px;
+font-weight: 700;
+color: var(–accent);
+letter-spacing: -0.3px;
+}
+
+.month-nav { display: flex; align-items: center; gap: 10px; }
+
+.month-nav button {
+background: var(–surface2);
+border: 1px solid var(–border);
+color: var(–text);
+width: 32px; height: 32px;
+border-radius: 8px;
+cursor: pointer;
+font-size: 18px;
+display: flex; align-items: center; justify-content: center;
+}
+
+.month-nav button:active { opacity: .6; }
+
+.month-label {
+font-size: 13px; font-weight: 600;
+min-width: 76px; text-align: center;
+}
+
+.content {
+padding: 16px 20px calc(env(safe-area-inset-bottom) + 90px);
+}
+
+.saldo-card {
+background: var(–surface);
+border: 1px solid var(–border);
+border-radius: 18px;
+padding: 20px;
+margin-bottom: 20px;
+}
+
+.saldo-label {
+font-size: 11px; font-weight: 600;
+text-transform: uppercase; letter-spacing: 1.5px;
+color: var(–muted); margin-bottom: 6px;
+}
+
+.saldo-value {
+font-size: 34px; font-weight: 700;
+letter-spacing: -1px; line-height: 1;
+margin-bottom: 16px;
+}
+
+.saldo-value.positive { color: var(–receita); }
+.saldo-value.negative { color: var(–despesa); }
+.saldo-value.zero { color: var(–muted); }
+
+.saldo-row { display: flex; justify-content: space-between; }
+.saldo-item { display: flex; flex-direction: column; gap: 2px; }
+.saldo-item-label { font-size: 11px; color: var(–muted); text-transform: uppercase; letter-spacing: 1px; }
+.saldo-item-value { font-size: 15px; font-weight: 600; }
+.saldo-item-value.r { color: var(–receita); }
+.saldo-item-value.d { color: var(–despesa); }
+
+.section-header {
+display: flex; align-items: center; justify-content: space-between;
+margin: 20px 0 10px;
+}
+
+.section-title {
+font-size: 11px; font-weight: 600;
+text-transform: uppercase; letter-spacing: 1.5px;
+color: var(–muted);
+}
+
+.lancamentos-list { display: flex; flex-direction: column; gap: 8px; }
+
+.lancamento-item.pendente {
+opacity: .65;
+}
+
+.lancamento-item {
+background: var(–surface);
+border: 1px solid var(–border);
+border-radius: 14px;
+padding: 13px 14px;
+display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+
+.lanc-left { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+
+.lanc-icon {
+width: 36px; height: 36px;
+border-radius: 10px;
+display: flex; align-items: center; justify-content: center;
+font-size: 16px; flex-shrink: 0;
+}
+
+.lanc-icon.receita { background: rgba(52,211,153,.12); color: var(–receita); }
+.lanc-icon.despesa { background: rgba(251,113,133,.1); color: var(–despesa); }
+
+.lanc-info { min-width: 0; }
+
+.lanc-desc {
+font-size: 14px; font-weight: 500;
+white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.lanc-meta { font-size: 12px; color: var(–muted); margin-top: 1px; }
+
+.tag {
+display: inline-block; font-size: 10px; font-weight: 600;
+padding: 1px 6px; border-radius: 4px;
+margin-left: 5px; vertical-align: middle;
+}
+
+.tag-rec { background: rgba(110,231,183,.1); color: var(–accent); }
+.tag-prev { background: rgba(251,113,133,.1); color: var(–despesa); }
+
+.lanc-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+.lanc-valor { font-size: 15px; font-weight: 600; }
+.lanc-valor.receita { color: var(–receita); }
+.lanc-valor.despesa { color: var(–despesa); }
+
+.btn-icon {
+background: none; border: none;
+color: var(–muted); cursor: pointer;
+font-size: 15px; padding: 4px; border-radius: 6px; line-height: 1;
+}
+
+.btn-icon:active { color: var(–despesa); }
+
+.empty-state {
+text-align: center; padding: 24px 0;
+color: var(–muted); font-size: 13px;
+}
+
+.bottom-nav {
+position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+width: 100%; max-width: 430px;
+background: rgba(15,17,23,.96);
+backdrop-filter: blur(16px);
+-webkit-backdrop-filter: blur(16px);
+border-top: 1px solid var(–border);
+padding: 10px 16px calc(env(safe-area-inset-bottom) + 10px);
+display: flex; gap: 8px; z-index: 100;
+}
+
+.nav-btn {
+flex: 1; padding: 12px 0;
+border-radius: 12px; border: 1px solid transparent;
+cursor: pointer; font-family: inherit;
+font-size: 13px; font-weight: 600;
+}
+
+.nav-btn.receita {
+background: rgba(52,211,153,.12);
+color: var(–receita);
+border-color: rgba(52,211,153,.2);
+}
+
+.nav-btn.despesa {
+background: rgba(251,113,133,.08);
+color: var(–despesa);
+border-color: rgba(251,113,133,.18);
+}
+
+.nav-btn.config {
+background: var(–surface);
+color: var(–muted);
+flex: 0 0 46px;
+font-size: 18px;
+border-color: var(–border);
+}
+
+.nav-btn:active { opacity: .6; }
+
+.overlay {
+position: fixed; inset: 0;
+background: rgba(0,0,0,.72);
+z-index: 200;
+display: flex; align-items: flex-end;
+animation: fadeIn .18s ease;
+}
+
+@keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
+
+.modal {
+background: var(–surface);
+border-radius: 22px 22px 0 0;
+border-top: 1px solid var(–border);
+width: 100%; max-width: 430px;
+margin: 0 auto;
+padding: 0 0 calc(env(safe-area-inset-bottom) + 16px);
+animation: slideUp .22s ease;
+max-height: 90vh;
+overflow-y: auto;
+-webkit-overflow-scrolling: touch;
+}
+
+@keyframes slideUp {
+from { transform: translateY(100%) }
+to { transform: translateY(0) }
+}
+
+.modal-handle {
+width: 34px; height: 4px;
+background: var(–border); border-radius: 99px;
+margin: 10px auto 0;
+}
+
+.modal-title {
+font-size: 20px; font-weight: 700;
+padding: 14px 22px 0;
+}
+
+.modal-body { padding: 16px 22px 0; }
+
+.form-group { margin-bottom: 14px; }
+
+.form-label {
+display: block; font-size: 11px; font-weight: 600;
+text-transform: uppercase; letter-spacing: 1px;
+color: var(–muted); margin-bottom: 7px;
+}
+
+.form-input {
+width: 100%;
+background: var(–surface2);
+border: 1px solid var(–border);
+border-radius: 12px;
+padding: 13px 14px;
+color: #e8eaf0;
+font-size: 16px;
+font-family: inherit;
+outline: none;
+-webkit-appearance: none;
+}
+
+.form-input:focus { border-color: var(–accent); }
+
+select.form-input {
+background-image: url(“data:image/svg+xml,%3Csvg xmlns=‘http://www.w3.org/2000/svg’ width=‘12’ height=‘12’ fill=’%236b7280’ viewBox=‘0 0 16 16’%3E%3Cpath d=‘M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z’/%3E%3C/svg%3E”);
+background-repeat: no-repeat;
+background-position: right 14px center;
+padding-right: 36px;
+}
+
+.toggle-row {
+display: flex; align-items: center; justify-content: space-between;
+background: var(–surface2); border: 1px solid var(–border);
+border-radius: 12px; padding: 12px 14px;
+}
+
+.toggle-label { font-size: 14px; }
+.toggle-sub { font-size: 11px; color: var(–muted); margin-top: 2px; }
+
+.toggle { position: relative; width: 44px; height: 26px; flex-shrink: 0; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+
+.toggle-track {
+position: absolute; inset: 0;
+background: var(–border); border-radius: 99px;
+cursor: pointer; transition: background .2s;
+}
+
+.toggle input:checked ~ .toggle-track { background: var(–accent); }
+
+.toggle-thumb {
+position: absolute; top: 3px; left: 3px;
+width: 20px; height: 20px;
+background: white; border-radius: 50%;
+transition: transform .2s; pointer-events: none;
+}
+
+.toggle input:checked ~ .toggle-track .toggle-thumb { transform: translateX(18px); }
+
+.btn-primary {
+width: 100%; padding: 14px;
+background: var(–accent); color: #0f1117;
+border: none; border-radius: 13px;
+font-size: 15px; font-weight: 700; font-family: inherit;
+cursor: pointer; margin-top: 6px;
+}
+
+.btn-primary:active { opacity: .8; }
+
+.btn-secondary {
+width: 100%; padding: 13px;
+background: transparent; color: var(–muted);
+border: 1px solid var(–border); border-radius: 13px;
+font-size: 14px; font-family: inherit;
+cursor: pointer; margin-top: 8px;
+}
+
+.config-section { margin-bottom: 24px; }
+
+.config-section-title {
+font-size: 11px; font-weight: 600;
+text-transform: uppercase; letter-spacing: 1.5px;
+color: var(–muted); margin-bottom: 10px;
+}
+
+.cat-item {
+background: var(–surface2); border: 1px solid var(–border);
+border-radius: 12px; padding: 11px 14px;
+display: flex; align-items: center; justify-content: space-between;
+margin-bottom: 7px;
+}
+
+.cat-name { font-size: 14px; font-weight: 500; }
+
+.add-cat-row { display: flex; gap: 8px; margin-top: 6px; }
+
+.add-cat-input {
+flex: 1; background: var(–surface2);
+border: 1px solid var(–border); border-radius: 12px;
+padding: 11px 13px; color: #e8eaf0;
+font-size: 14px; font-family: inherit; outline: none;
+}
+
+.add-cat-input:focus { border-color: var(–accent); }
+
+.btn-add-cat {
+background: var(–accent); color: #0f1117;
+border: none; border-radius: 12px;
+padding: 11px 14px; font-size: 14px;
+font-weight: 700; font-family: inherit; cursor: pointer;
+}
+
+.rec-item {
+background: var(–surface2); border: 1px solid var(–border);
+border-radius: 12px; padding: 11px 14px;
+display: flex; align-items: center; gap: 8px;
+margin-bottom: 7px;
+}
+
+.rec-info { flex: 1; min-width: 0; }
+.rec-desc { font-size: 14px; font-weight: 500; }
+.rec-meta { font-size: 11px; color: var(–muted); margin-top: 2px; }
+.rec-valor { font-size: 14px; font-weight: 600; color: var(–despesa); flex-shrink: 0; }
+
+.divider { height: 1px; background: var(–border); margin: 18px 0; }
+
+.backup-row { display: flex; gap: 8px; }
+
+.btn-backup {
+flex: 1; padding: 12px;
+border-radius: 12px; border: 1px solid var(–border);
+font-size: 13px; font-weight: 600; font-family: inherit;
+cursor: pointer; background: var(–surface2); color: var(–text);
+}
+
+.btn-backup:active { opacity: .7; }
+
+.edit-overlay {
+position: fixed; inset: 0;
+background: rgba(0,0,0,.72);
+z-index: 300;
+display: flex; align-items: flex-end;
+animation: fadeIn .18s ease;
+}
+
+.edit-modal {
+background: var(–surface);
+border-radius: 22px 22px 0 0;
+border-top: 1px solid var(–border);
+width: 100%; max-width: 430px; margin: 0 auto;
+padding: 0 22px calc(env(safe-area-inset-bottom) + 16px);
+animation: slideUp .22s ease;
+}
+</style>
+
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <span class="app-title">finanças</span>
+    <div class="month-nav">
+      <button onclick="changeMonth(-1)">‹</button>
+      <span class="month-label" id="monthLabel"></span>
+      <button onclick="changeMonth(1)">›</button>
+    </div>
+  </div>
+</div>
+
+<div class="content" id="mainContent"></div>
+
+<div class="bottom-nav">
+  <button class="nav-btn receita" onclick="openModal('receita')">+ Receita</button>
+  <button class="nav-btn despesa" onclick="openModal('despesa')">+ Despesa</button>
+  <button class="nav-btn config" onclick="openConfig()">⚙</button>
+</div>
+
+<!-- MODAL LANÇAMENTO -->
+
+<div class="overlay" id="lancModal" style="display:none" onclick="closeOnOverlay(event,'lancModal')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="lancModalTitle"></div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Descrição</label>
+        <input class="form-input" id="lancDesc" type="text" placeholder="Ex: Salário, Energia...">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Valor (R$)</label>
+        <input class="form-input" id="lancValor" type="number" inputmode="decimal" placeholder="0,00" step="0.01" min="0">
+      </div>
+      <div class="form-group" id="catGroup" style="display:none">
+        <label class="form-label">Categoria</label>
+        <select class="form-input" id="lancCat"></select>
+      </div>
+      <div class="form-group" id="recGroup" style="display:none">
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-label">Despesa Recorrente</div>
+            <div class="toggle-sub">Replica automaticamente nos próximos meses</div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="lancRecorrente">
+            <div class="toggle-track"><div class="toggle-thumb"></div></div>
+          </label>
+        </div>
+      </div>
+      <button class="btn-primary" onclick="salvarLancamento()">Salvar</button>
+      <button class="btn-secondary" onclick="closeModal('lancModal')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CONFIG -->
+
+<div class="overlay" id="configModal" style="display:none" onclick="closeOnOverlay(event,'configModal')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Configurações</div>
+    <div class="modal-body">
+
+```
+  <div class="config-section">
+    <div class="config-section-title">Backup de Dados</div>
+    <div class="backup-row">
+      <button class="btn-backup" onclick="exportarBackup()">⬆ Exportar</button>
+      <button class="btn-backup" onclick="document.getElementById('importFile').click()">⬇ Importar</button>
+    </div>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importarBackup(event)">
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="config-section">
+    <div class="config-section-title">Categorias de Despesa</div>
+    <div id="catList"></div>
+    <div class="add-cat-row">
+      <input class="add-cat-input" id="novaCat" placeholder="Nova categoria..." type="text">
+      <button class="btn-add-cat" onclick="adicionarCategoria()">+ Add</button>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="config-section">
+    <div class="config-section-title">Despesas Recorrentes</div>
+    <div id="recList"></div>
+    <div class="empty-state" id="recEmpty" style="display:none">Nenhuma recorrente cadastrada</div>
+  </div>
+
+  <button class="btn-secondary" onclick="closeModal('configModal')">Fechar</button>
+</div>
+```
+
+  </div>
+</div>
+
+<!-- MODAL EDITAR -->
+
+<div class="edit-overlay" id="editRecModal" style="display:none" onclick="closeOnOverlay(event,'editRecModal')">
+  <div class="edit-modal">
+    <div class="modal-handle"></div>
+    <div style="font-size:18px;font-weight:700;padding:14px 0 0">Editar valor</div>
+    <div style="padding-top:14px">
+      <div class="form-group">
+        <label class="form-label">Valor para este mês (R$)</label>
+        <input class="form-input" id="editValor" type="number" inputmode="decimal" step="0.01" min="0">
+      </div>
+      <button class="btn-primary" onclick="salvarEdicao()">Salvar</button>
+      <button class="btn-secondary" onclick="closeModal('editRecModal')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const MONTHS = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+
+let state = {
+  categorias: ['Energia Elétrica','IPVA','IPTU','Escola','Cartão de Crédito'],
+  lancamentos: [],
+  currentMes: new Date().getMonth(),
+  currentAno: new Date().getFullYear(),
+};
+
+let currentModalTipo = null;
+let editingRecKey = null;
+
+function save() {
+  const now = new Date();
+  const cutoff = new Date(now.getFullYear(), now.getMonth() - 3, 1);
+  state.lancamentos = state.lancamentos.filter(l => new Date(l.ano, l.mes, 1) >= cutoff);
+  localStorage.setItem('financas_v3', JSON.stringify({
+    categorias: state.categorias,
+    lancamentos: state.lancamentos,
+  }));
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem('financas_v3');
+    if (raw) {
+      const d = JSON.parse(raw);
+      state.categorias = d.categorias || state.categorias;
+      state.lancamentos = d.lancamentos || [];
+    }
+  } catch(e) {}
+}
+
+function exportarBackup() {
+  const data = JSON.stringify({ categorias: state.categorias, lancamentos: state.lancamentos }, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'financas_backup_' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importarBackup(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const d = JSON.parse(e.target.result);
+      if (d.lancamentos) {
+        state.categorias = d.categorias || state.categorias;
+        state.lancamentos = d.lancamentos;
+        save(); render();
+        alert('Backup importado com sucesso!');
+      }
+    } catch(err) { alert('Arquivo inválido.'); }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+function fmt(v) { return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v); }
+
+function getLancamentos(mes, ano) {
+  const diretos = state.lancamentos.filter(l => l.mes === mes && l.ano === ano && !l.isDeleted);
+  const seen = new Set();
+  const extras = [];
+  const recorrentes = state.lancamentos.filter(l => l.recorrente && l.tipo === 'despesa');
+  for (const r of recorrentes) {
+    const key = r.recKey || r.id;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const jaExiste = diretos.some(l => (l.recKey || l.id) === key);
+    if (jaExiste) continue;
+    const temOverride = state.lancamentos.some(l =>
+      (l.recKey || l.id) === key && l.mes === mes && l.ano === ano
+    );
+    if (temOverride) continue;
+    if (new Date(r.ano, r.mes, 1) <= new Date(ano, mes, 1)) {
+      extras.push({ ...r, id: uid(), mes, ano, isProjection: true, recKey: key });
+    }
+  }
+  return [...diretos, ...extras];
+}
+
+function calcSaldo(mes, ano) {
+  const items = getLancamentos(mes, ano);
+  const receitas = items.filter(l => l.tipo === 'receita').reduce((s,l) => s + l.valor, 0);
+  const despesas = items.filter(l => l.tipo === 'despesa').reduce((s,l) => s + l.valor, 0);
+  return { receitas, despesas, saldo: receitas - despesas };
+}
+
+function render() {
+  const { currentMes: mes, currentAno: ano } = state;
+  document.getElementById('monthLabel').textContent = MONTHS[mes].slice(0,3) + ' ' + ano;
+  const { receitas, despesas, saldo } = calcSaldo(mes, ano);
+  const items = getLancamentos(mes, ano);
+  const receitaItems = items.filter(l => l.tipo === 'receita');
+  const despesaItems = items.filter(l => l.tipo === 'despesa');
+  const saldoClass = saldo > 0 ? 'positive' : saldo < 0 ? 'negative' : 'zero';
+
+  document.getElementById('mainContent').innerHTML =
+    '<div class="saldo-card">' +
+      '<div class="saldo-label">Saldo do Mês</div>' +
+      '<div class="saldo-value ' + saldoClass + '">' + fmt(saldo) + '</div>' +
+      '<div class="saldo-row">' +
+        '<div class="saldo-item"><span class="saldo-item-label">Receitas</span><span class="saldo-item-value r">' + fmt(receitas) + '</span></div>' +
+        '<div class="saldo-item" style="text-align:right"><span class="saldo-item-label">Despesas</span><span class="saldo-item-value d">' + fmt(despesas) + '</span></div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="section-header"><span class="section-title">Receitas</span></div>' +
+    '<div class="lancamentos-list">' +
+      (receitaItems.length === 0 ? '<div class="empty-state">Nenhuma receita lançada</div>' : receitaItems.map(itemHTML).join('')) +
+    '</div>' +
+    '<div class="section-header"><span class="section-title">Despesas</span></div>' +
+    '<div class="lancamentos-list">' +
+      (despesaItems.length === 0 ? '<div class="empty-state">Nenhuma despesa lançada</div>' : despesaItems.map(itemHTML).join('')) +
+    '</div>';
+}
+
+function itemHTML(l) {
+  var icon = l.tipo === 'receita' ? '↑' : '↓';
+  var recTag = (l.recorrente && !l.isProjection) ? '<span class="tag tag-rec">recorrente</span>' : '';
+  var prevTag = l.isProjection ? '<span class="tag tag-prev">previsto</span>' : '';
+
+  var statusTag = '';
+  if (l.tipo === 'despesa') {
+    statusTag = l.efetivado
+      ? '<span class="tag tag-rec">paga</span>'
+      : '<span class="tag tag-prev">pendente</span>';
+  }
+
+  var editBtn = (l.recorrente || l.isProjection)
+    ? '<button class="btn-icon" onclick="editarItem(\'' + l.id + '\',\'' + (l.recKey||l.id) + '\',' + l.valor + ')">✏️</button>'
+    : '';
+
+  var pagoBtn = l.tipo === 'despesa'
+    ? '<button class="btn-icon" onclick="toggleEfetivado(\'' + l.id + '\')">' + (l.efetivado ? '✅' : '⭕') + '</button>'
+    : '';
+
+  return '<div class="lancamento-item ' +
+    (!l.efetivado && l.tipo === 'despesa' ? 'pendente' : '') +
+  '">' +
+    '<div class="lanc-left">' +
+      '<div class="lanc-icon ' + l.tipo + '">' + icon + '</div>' +
+      '<div class="lanc-info">' +
+        '<div class="lanc-desc">' + l.desc + recTag + prevTag + statusTag + '</div>' +
+        (l.cat ? '<div class="lanc-meta">' + l.cat + '</div>' : '') +
+      '</div>' +
+    '</div>' +
+    '<div class="lanc-right">' +
+      '<span class="lanc-valor ' + l.tipo + '">' + fmt(l.valor) + '</span>' +
+      editBtn +
+      pagoBtn +
+      '<button class="btn-icon" onclick="deletarItem(\'' + l.id + '\',' + (!!l.isProjection) + ',\'' + (l.recKey||l.id) + '\')">✕</button>' +
+    '</div>' +
+  '</div>';
+}
+
+function changeMonth(dir) {
+  var m = state.currentMes + dir, a = state.currentAno;
+  if (m < 0) { m = 11; a--; }
+  if (m > 11) { m = 0; a++; }
+  state.currentMes = m; state.currentAno = a;
+  render();
+}
+
+function openModal(tipo) {
+  currentModalTipo = tipo;
+  document.getElementById('lancModalTitle').textContent = tipo === 'receita' ? 'Nova Receita' : 'Nova Despesa';
+  document.getElementById('lancDesc').value = '';
+  document.getElementById('lancValor').value = '';
+  document.getElementById('lancRecorrente').checked = false;
+  var catGroup = document.getElementById('catGroup');
+  var recGroup = document.getElementById('recGroup');
+  if (tipo === 'despesa') {
+    catGroup.style.display = 'block';
+    recGroup.style.display = 'block';
+    document.getElementById('lancCat').innerHTML = state.categorias.map(function(c) { return '<option value="' + c + '">' + c + '</option>'; }).join('');
+  } else {
+    catGroup.style.display = 'none';
+    recGroup.style.display = 'none';
+  }
+  document.getElementById('lancModal').style.display = 'flex';
+  setTimeout(function() { document.getElementById('lancDesc').focus(); }, 300);
+}
+
+function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+function closeOnOverlay(e, id) { if (e.target === e.currentTarget) closeModal(id); }
+
+function salvarLancamento() {
+  var desc = document.getElementById('lancDesc').value.trim();
+  var valor = parseFloat(document.getElementById('lancValor').value);
+  var recorrente = currentModalTipo === 'despesa' && document.getElementById('lancRecorrente').checked;
+  var cat = currentModalTipo === 'despesa' ? document.getElementById('lancCat').value : null;
+  if (!desc) { document.getElementById('lancDesc').focus(); return; }
+  if (!valor || valor <= 0) { document.getElementById('lancValor').focus(); return; }
+  var id = uid();
+  state.lancamentos.push({ id: id, recKey: id, tipo: currentModalTipo, desc: desc, valor: valor, cat: cat, recorrente: recorrente, efetivado: currentModalTipo === 'receita', mes: state.currentMes, ano: state.currentAno });
+  save(); closeModal('lancModal'); render();
+}
+
+function deletarItem(id, isProjection, recKey) {
+  if (isProjection) {
+    var original = state.lancamentos.find(function(l) { return (l.recKey || l.id) === recKey && l.recorrente; });
+    if (original) {
+      state.lancamentos.push(Object.assign({}, original, { id: uid(), recKey: recKey, mes: state.currentMes, ano: state.currentAno, valor: 0, isDeleted: true, isProjection: false }));
+    }
+  } else {
+    state.lancamentos = state.lancamentos.filter(function(l) { return l.id !== id; });
+  }
+  save(); render();
+}
+
+
+function toggleEfetivado(id) {
+  var item = state.lancamentos.find(function(l) {
+    return l.id === id;
+  });
+
+  if (!item) return;
+
+  item.efetivado = !item.efetivado;
+
+  save();
+  render();
+}
+
+function editarItem(id, recKey, valorAtual) {
+  editingRecKey = recKey;
+  document.getElementById('editValor').value = valorAtual;
+  document.getElementById('editRecModal').style.display = 'flex';
+  setTimeout(function() { document.getElementById('editValor').focus(); }, 300);
+}
+
+function salvarEdicao() {
+  var novoValor = parseFloat(document.getElementById('editValor').value);
+  if (!novoValor || novoValor <= 0) return;
+  var existing = state.lancamentos.find(function(l) {
+    return (l.recKey || l.id) === editingRecKey && l.mes === state.currentMes && l.ano === state.currentAno && !l.isProjection;
+  });
+  if (existing) {
+    existing.valor = novoValor;
+  } else {
+    var original = state.lancamentos.find(function(l) { return (l.recKey || l.id) === editingRecKey && l.recorrente; });
+    if (original) {
+      state.lancamentos.push(Object.assign({}, original, { id: uid(), recKey: editingRecKey, mes: state.currentMes, ano: state.currentAno, valor: novoValor, isProjection: false }));
+    }
+  }
+  save(); closeModal('editRecModal'); render();
+}
+
+function openConfig() {
+  renderCatList(); renderRecList();
+  document.getElementById('configModal').style.display = 'flex';
+}
+
+function renderCatList() {
+  document.getElementById('catList').innerHTML = state.categorias.map(function(c, i) {
+    return '<div class="cat-item"><span class="cat-name">' + c + '</span><button class="btn-icon" onclick="removerCategoria(' + i + ')">✕</button></div>';
+  }).join('');
+}
+
+function adicionarCategoria() {
+  var input = document.getElementById('novaCat');
+  var nome = input.value.trim();
+  if (!nome || state.categorias.indexOf(nome) !== -1) { input.value = ''; return; }
+  state.categorias.push(nome);
+  input.value = ''; save(); renderCatList();
+}
+
+document.getElementById('novaCat').addEventListener('keydown', function(e) { if (e.key === 'Enter') adicionarCategoria(); });
+
+function removerCategoria(idx) {
+  state.categorias.splice(idx, 1); save(); renderCatList();
+}
+
+function renderRecList() {
+  var seen = new Set();
+  var unicos = state.lancamentos.filter(function(l) {
+    if (!l.recorrente || l.tipo !== 'despesa') return false;
+    var key = l.recKey || l.id;
+    if (seen.has(key)) return false;
+    seen.add(key); return true;
+  });
+  var el = document.getElementById('recList');
+  var empty = document.getElementById('recEmpty');
+  if (unicos.length === 0) { el.innerHTML = ''; empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+  el.innerHTML = unicos.map(function(l) {
+    return '<div class="rec-item">' +
+      '<div class="rec-info"><div class="rec-desc">' + l.desc + '</div><div class="rec-meta">' + (l.cat || '') + ' · desde ' + MONTHS[l.mes].slice(0,3) + ' ' + l.ano + '</div></div>' +
+      '<span class="rec-valor">' + fmt(l.valor) + '</span>' +
+      '<button class="btn-icon" onclick="removerRecorrente(\'' + (l.recKey||l.id) + '\')">✕</button>' +
+    '</div>';
+  }).join('');
+}
+
+function removerRecorrente(recKey) {
+  state.lancamentos = state.lancamentos.filter(function(l) { return (l.recKey || l.id) !== recKey; });
+  save(); renderRecList(); render();
+}
+
+load(); render();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./service-worker.js');
+}
+</script>
+
+</body>
+</html>
